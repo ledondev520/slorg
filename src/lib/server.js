@@ -8,8 +8,24 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Read package.json to get version
-const packageJson = JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8'));
+function readPackageJson(startDirectory) {
+  let directory = startDirectory;
+  while (true) {
+    const filename = join(directory, 'package.json');
+    try {
+      const packageJson = JSON.parse(readFileSync(filename, 'utf8'));
+      if (packageJson.name === 'lorg') return packageJson;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    const parent = dirname(directory);
+    if (parent === directory) break;
+    directory = parent;
+  }
+  throw new Error(`Could not find lorg package.json from ${startDirectory}`);
+}
+
+const packageJson = readPackageJson(__dirname);
 
 function startServer(apiKey, port = 3000) {
   const app = express();
